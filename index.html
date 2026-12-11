@@ -6,7 +6,7 @@
 <title>Focus Timer</title>
 <script>
   try {
-    var t = JSON.parse(localStorage.getItem('pomo-theme')) || 'sepia';
+    var t = JSON.parse(localStorage.getItem('pomo-theme-v2')) || 'mountain';
     if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     document.documentElement.dataset.theme = t;
   } catch (e) {}
@@ -17,6 +17,25 @@
   [data-theme="ocean"]{--bg:#0b1d2a;--card:#12293a;--text:#e6f1f8;--muted:#8fb0c4;--line:#1e3b50}
   [data-theme="forest"]{--bg:#121a14;--card:#1b261d;--text:#e9f0e6;--muted:#9bb09a;--line:#2a3a2c}
   [data-theme="sepia"]{--bg:#f1e7d6;--card:#faf3e6;--text:#3b2f22;--muted:#8a7660;--line:#e0d2bb}
+  /* Mountain: picture background with frosted panels */
+  [data-theme="mountain"]{--bg:#3f6fae;--card:rgba(14,28,58,.55);--text:#f4f8ff;--muted:#d3dff3;--line:rgba(255,255,255,.24)}
+  [data-theme="mountain"] body::before{content:"";position:fixed;inset:0;z-index:-1;
+    background:linear-gradient(180deg,rgba(8,18,40,.10),rgba(8,18,40,.50)),url("images/mountain.webp") center 35%/cover no-repeat}
+  [data-theme="mountain"] .card,[data-theme="mountain"] .tabs,[data-theme="mountain"] .btn:not(.primary),
+  [data-theme="mountain"] .theme-btn,[data-theme="mountain"] .theme-menu{
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  [data-theme="mountain"] select,[data-theme="mountain"] input[type=number]{background:rgba(8,18,40,.45)}
+  [data-theme="mountain"] option,[data-theme="mountain"] optgroup{background:#1c2b4a;color:#f4f8ff}
+  [data-theme="mountain"] .theme-menu button:hover{background:rgba(255,255,255,.12)}
+  [data-theme="mountain"] h1,[data-theme="mountain"] .time b,[data-theme="mountain"] .time span,
+  [data-theme="mountain"] .stat,[data-theme="mountain"] .keys{text-shadow:0 1px 10px rgba(0,0,0,.45)}
+  [data-theme="mountain"] h1{color:#f4f8ff}
+  [data-theme="mountain"] .track{stroke:rgba(255,255,255,.28)}
+  [data-theme="mountain"] .ring::before{content:"";position:absolute;inset:4px;border-radius:50%;
+    background:rgba(14,28,58,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  [data-theme="mountain"] .ring svg{position:relative}
+  [data-theme="mountain"] .dots i{background:rgba(255,255,255,.45);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  [data-theme="mountain"] .dots i.on{background:var(--accent)}
   body[data-mode="short"]{--accent:#4fc3a1}
   body[data-mode="long"]{--accent:#6aa8ff}
   *{box-sizing:border-box}
@@ -582,6 +601,7 @@ document.addEventListener('keydown', e => {
 /* ---------- Themes ---------- */
 // [id, name, swatch]
 const THEMES = [
+  ['mountain', 'Mountain', 'url(images/mountain.webp) center 40%/cover'],
   ['sepia',  'Sepia',  'linear-gradient(135deg,#f1e7d6 50%,#8a7660 50%)'],
   ['light',  'Light',  'linear-gradient(135deg,#f6f5f2 50%,#d9d6cf 50%)'],
   ['dark',   'Dark',   'linear-gradient(135deg,#14161c 50%,#2c303b 50%)'],
@@ -589,8 +609,9 @@ const THEMES = [
   ['forest', 'Forest', 'linear-gradient(135deg,#121a14 50%,#3a5a3e 50%)'],
   ['auto',   'Auto (system)', 'linear-gradient(135deg,#f6f5f2 50%,#14161c 50%)'],
 ];
-const DEFAULT_THEME = 'sepia';
-let theme = load('pomo-theme', DEFAULT_THEME);
+const DEFAULT_THEME = 'mountain';
+const THEME_KEY = 'pomo-theme-v2';
+let theme = load(THEME_KEY, DEFAULT_THEME);
 const prefersLight = window.matchMedia('(prefers-color-scheme: light)');
 const themeSel = $('s-theme'), themeBtn = $('theme-btn'), themeMenu = $('theme-menu');
 
@@ -609,7 +630,7 @@ function applyTheme() {
     b.classList.toggle('sel', on); b.setAttribute('aria-checked', on);
   });
 }
-function setTheme(v) { theme = v; save('pomo-theme', v); applyTheme(); }
+function setTheme(v) { theme = v; save(THEME_KEY, v); applyTheme(); }
 function cycleTheme() {
   const i = THEMES.findIndex(([v]) => v === theme);
   setTheme(THEMES[(i + 1) % THEMES.length][0]);

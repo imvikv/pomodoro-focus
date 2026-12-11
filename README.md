@@ -6,7 +6,7 @@ A simple Pomodoro focus timer with built-in background music. Single `index.html
 - Focus / short break / long break timer (25 / 5 / 15 by default, long break every 4 sessions)
 - Chime and optional desktop notification when a session ends
 - Daily session and focus-minute count (saved in the browser)
-- Themes: Sepia (default), Light, Dark, Ocean, Forest, Auto (follows system) — pick from the ◐ menu next to the title
+- Themes: Mountain (default, picture background), Sepia, Light, Dark, Ocean, Forest, Auto (follows system) — pick from the ◐ menu next to the title
 - Keyboard shortcuts: `Space` start/pause · `R` reset · `S` skip · `M` music on/off · `T` theme
 
 ## Music
@@ -27,3 +27,5 @@ Included tracks (Pixabay Content License), in `music/`:
 ## Deploy on GitHub Pages
 Settings → Pages → Deploy from branch → `main` / `(root)` → Save.
 The app will be live at `https://imvikv.github.io/pomodoro-focus/`.
+
+Background: snowy mountain illustration from Pixabay (Pixabay Content License), `images/mountain.webp`.
