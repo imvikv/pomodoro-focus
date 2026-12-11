@@ -4,15 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Focus Timer</title>
+<script>
+  try {
+    var t = (JSON.parse(localStorage.getItem('pomo-settings')) || {}).theme || 'auto';
+    if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
 <style>
   :root{--bg:#14161c;--card:#1d2029;--text:#eef0f5;--muted:#9aa1b2;--line:#2c303b;--accent:#ff7a59}
+  [data-theme="light"]{--bg:#f6f5f2;--card:#ffffff;--text:#1d2029;--muted:#6b7280;--line:#e3e1dc}
+  [data-theme="ocean"]{--bg:#0b1d2a;--card:#12293a;--text:#e6f1f8;--muted:#8fb0c4;--line:#1e3b50}
+  [data-theme="forest"]{--bg:#121a14;--card:#1b261d;--text:#e9f0e6;--muted:#9bb09a;--line:#2a3a2c}
+  [data-theme="sepia"]{--bg:#f1e7d6;--card:#faf3e6;--text:#3b2f22;--muted:#8a7660;--line:#e0d2bb}
   body[data-mode="short"]{--accent:#4fc3a1}
   body[data-mode="long"]{--accent:#6aa8ff}
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;padding:24px 16px}
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;padding:24px 16px;
+    transition:background .3s,color .3s}
   main{width:100%;max-width:420px}
-  h1{font-size:14px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:center;margin:0 0 18px}
+  .top{position:relative;margin:0 0 18px}
+  h1{font-size:14px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:center;margin:0;line-height:32px}
+  .theme-btn{position:absolute;right:0;top:0;height:32px;padding:0 10px;border:1px solid var(--line);background:var(--card);
+    color:var(--muted);border-radius:8px;font:inherit;font-size:12px;cursor:pointer}
+  .theme-btn:hover{color:var(--text)}
+  .card,.tabs,.btn,select,input[type=number]{transition:background .3s,border-color .3s,color .3s}
   .tabs{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:12px}
   .tabs button{flex:1;border:0;background:transparent;color:var(--muted);padding:9px 0;border-radius:8px;font:inherit;font-size:14px;cursor:pointer;transition:background .3s,color .3s}
   .tabs button.active{background:var(--accent);color:#111;font-weight:600}
@@ -50,7 +67,10 @@
 </head>
 <body data-mode="focus">
 <main>
-  <h1>Focus Timer</h1>
+  <header class="top">
+    <h1>Focus Timer</h1>
+    <button class="theme-btn" id="theme-btn" title="Change theme (T)">◐ Dark</button>
+  </header>
 
   <div class="tabs" id="tabs">
     <button data-mode="focus" class="active">Focus</button>
@@ -91,6 +111,7 @@
   <section class="card">
     <details>
       <summary><h2>Settings</h2></summary>
+      <div class="row"><label for="s-theme">Theme</label><select id="s-theme"></select></div>
       <div class="row"><label for="s-focus">Focus (min)</label><input type="number" id="s-focus" min="1" max="180"></div>
       <div class="row"><label for="s-short">Short break (min)</label><input type="number" id="s-short" min="1" max="60"></div>
       <div class="row"><label for="s-long">Long break (min)</label><input type="number" id="s-long" min="1" max="90"></div>
@@ -103,7 +124,7 @@
     </details>
   </section>
 
-  <p class="keys"><kbd>Space</kbd> start/pause · <kbd>R</kbd> reset · <kbd>S</kbd> skip · <kbd>M</kbd> music on/off</p>
+  <p class="keys"><kbd>Space</kbd> start/pause · <kbd>R</kbd> reset · <kbd>S</kbd> skip · <kbd>M</kbd> music on/off · <kbd>T</kbd> theme</p>
 </main>
 
 <script>
@@ -113,7 +134,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 const DEFAULTS = { focus:25, short:5, long:15, longEvery:4, autoStart:true,
-                   music:'lofi', vol:50, during:'focus', alertVol:70, lofiDrums:true, crackle:false };
+                   music:'lofi', vol:50, during:'focus', alertVol:70, lofiDrums:true, crackle:false, theme:'auto' };
 const cfg = { ...DEFAULTS, ...load('pomo-settings', {}) };
 const saveCfg = () => save('pomo-settings', cfg);
 
@@ -484,6 +505,33 @@ document.addEventListener('keydown', e => {
     sel.value = cfg.music; saveCfg(); showLofiOpts(); if (running) ensureAudio(); updateMusic();
   }
 });
+
+/* ---------- Themes ---------- */
+const THEMES = [['auto','Auto'],['dark','Dark'],['light','Light'],['ocean','Ocean'],['forest','Forest'],['sepia','Sepia']];
+const prefersLight = window.matchMedia('(prefers-color-scheme: light)');
+const themeSel = $('s-theme');
+themeSel.innerHTML = THEMES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+
+function applyTheme() {
+  if (!THEMES.some(([v]) => v === cfg.theme)) cfg.theme = 'auto';
+  const t = cfg.theme === 'auto' ? (prefersLight.matches ? 'light' : 'dark') : cfg.theme;
+  document.documentElement.dataset.theme = t;
+  themeSel.value = cfg.theme;
+  $('theme-btn').textContent = '◐ ' + THEMES.find(([v]) => v === cfg.theme)[1];
+}
+function setTheme(v) { cfg.theme = v; saveCfg(); applyTheme(); }
+function cycleTheme() {
+  const i = THEMES.findIndex(([v]) => v === cfg.theme);
+  setTheme(THEMES[(i + 1) % THEMES.length][0]);
+}
+themeSel.addEventListener('change', () => setTheme(themeSel.value));
+$('theme-btn').addEventListener('click', cycleTheme);
+prefersLight.addEventListener?.('change', () => { if (cfg.theme === 'auto') applyTheme(); });
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, select') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 't' || e.key === 'T') cycleTheme();
+});
+applyTheme();
 
 renderNotif(); renderStats(); setMode('focus');
 </script>
