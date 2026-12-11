@@ -6,7 +6,7 @@
 <title>Focus Timer</title>
 <script>
   try {
-    var t = (JSON.parse(localStorage.getItem('pomo-settings')) || {}).theme || 'auto';
+    var t = JSON.parse(localStorage.getItem('pomo-theme')) || 'sepia';
     if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     document.documentElement.dataset.theme = t;
   } catch (e) {}
@@ -29,6 +29,14 @@
   .theme-btn{position:absolute;right:0;top:0;height:32px;padding:0 10px;border:1px solid var(--line);background:var(--card);
     color:var(--muted);border-radius:8px;font:inherit;font-size:12px;cursor:pointer}
   .theme-btn:hover{color:var(--text)}
+  .theme-menu{position:absolute;right:0;top:38px;z-index:10;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:6px;min-width:170px;box-shadow:0 10px 28px rgba(0,0,0,.25);display:none}
+  .theme-menu.open{display:block}
+  .theme-menu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--text);
+    font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;cursor:pointer;text-align:left}
+  .theme-menu button:hover{background:var(--bg)}
+  .theme-menu button.sel::after{content:"✓";margin-left:auto;color:var(--accent);font-weight:700}
+  .sw{width:20px;height:20px;border-radius:50%;border:1px solid var(--line);flex:none}
   .card,.tabs,.btn,select,input[type=number]{transition:background .3s,border-color .3s,color .3s}
   .tabs{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:12px}
   .tabs button{flex:1;border:0;background:transparent;color:var(--muted);padding:9px 0;border-radius:8px;font:inherit;font-size:14px;cursor:pointer;transition:background .3s,color .3s}
@@ -69,7 +77,8 @@
 <main>
   <header class="top">
     <h1>Focus Timer</h1>
-    <button class="theme-btn" id="theme-btn" title="Change theme (T)">◐ Dark</button>
+    <button class="theme-btn" id="theme-btn" title="Choose theme (T cycles)" aria-haspopup="true" aria-expanded="false">◐ Sepia ▾</button>
+    <div class="theme-menu" id="theme-menu" role="menu"></div>
   </header>
 
   <div class="tabs" id="tabs">
@@ -134,7 +143,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 const DEFAULTS = { focus:25, short:5, long:15, longEvery:4, autoStart:true,
-                   music:'lofi', vol:50, during:'focus', alertVol:70, lofiDrums:true, crackle:false, theme:'auto' };
+                   music:'lofi', vol:50, during:'focus', alertVol:70, lofiDrums:true, crackle:false };
 const cfg = { ...DEFAULTS, ...load('pomo-settings', {}) };
 const saveCfg = () => save('pomo-settings', cfg);
 
@@ -514,27 +523,55 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- Themes ---------- */
-const THEMES = [['auto','Auto'],['dark','Dark'],['light','Light'],['ocean','Ocean'],['forest','Forest'],['sepia','Sepia']];
+// [id, name, swatch]
+const THEMES = [
+  ['sepia',  'Sepia',  'linear-gradient(135deg,#f1e7d6 50%,#8a7660 50%)'],
+  ['light',  'Light',  'linear-gradient(135deg,#f6f5f2 50%,#d9d6cf 50%)'],
+  ['dark',   'Dark',   'linear-gradient(135deg,#14161c 50%,#2c303b 50%)'],
+  ['ocean',  'Ocean',  'linear-gradient(135deg,#0b1d2a 50%,#1e5070 50%)'],
+  ['forest', 'Forest', 'linear-gradient(135deg,#121a14 50%,#3a5a3e 50%)'],
+  ['auto',   'Auto (system)', 'linear-gradient(135deg,#f6f5f2 50%,#14161c 50%)'],
+];
+const DEFAULT_THEME = 'sepia';
+let theme = load('pomo-theme', DEFAULT_THEME);
 const prefersLight = window.matchMedia('(prefers-color-scheme: light)');
-const themeSel = $('s-theme');
+const themeSel = $('s-theme'), themeBtn = $('theme-btn'), themeMenu = $('theme-menu');
+
 themeSel.innerHTML = THEMES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+themeMenu.innerHTML = THEMES.map(([v, n, sw]) =>
+  `<button role="menuitemradio" data-theme-id="${v}"><span class="sw" style="background:${sw}"></span>${n}</button>`).join('');
 
 function applyTheme() {
-  if (!THEMES.some(([v]) => v === cfg.theme)) cfg.theme = 'auto';
-  const t = cfg.theme === 'auto' ? (prefersLight.matches ? 'light' : 'dark') : cfg.theme;
+  if (!THEMES.some(([v]) => v === theme)) theme = DEFAULT_THEME;
+  const t = theme === 'auto' ? (prefersLight.matches ? 'light' : 'dark') : theme;
   document.documentElement.dataset.theme = t;
-  themeSel.value = cfg.theme;
-  $('theme-btn').textContent = '◐ ' + THEMES.find(([v]) => v === cfg.theme)[1];
+  themeSel.value = theme;
+  themeBtn.textContent = '◐ ' + THEMES.find(([v]) => v === theme)[1].replace(' (system)', '') + ' ▾';
+  themeMenu.querySelectorAll('button').forEach(b => {
+    const on = b.dataset.themeId === theme;
+    b.classList.toggle('sel', on); b.setAttribute('aria-checked', on);
+  });
 }
-function setTheme(v) { cfg.theme = v; saveCfg(); applyTheme(); }
+function setTheme(v) { theme = v; save('pomo-theme', v); applyTheme(); }
 function cycleTheme() {
-  const i = THEMES.findIndex(([v]) => v === cfg.theme);
+  const i = THEMES.findIndex(([v]) => v === theme);
   setTheme(THEMES[(i + 1) % THEMES.length][0]);
 }
+function openMenu(open) {
+  themeMenu.classList.toggle('open', open);
+  themeBtn.setAttribute('aria-expanded', open);
+}
+
 themeSel.addEventListener('change', () => setTheme(themeSel.value));
-$('theme-btn').addEventListener('click', cycleTheme);
-prefersLight.addEventListener?.('change', () => { if (cfg.theme === 'auto') applyTheme(); });
+themeBtn.addEventListener('click', e => { e.stopPropagation(); openMenu(!themeMenu.classList.contains('open')); });
+themeMenu.addEventListener('click', e => {
+  const b = e.target.closest('button[data-theme-id]');
+  if (b) { setTheme(b.dataset.themeId); openMenu(false); }
+});
+document.addEventListener('click', e => { if (!themeMenu.contains(e.target)) openMenu(false); });
+prefersLight.addEventListener?.('change', () => { if (theme === 'auto') applyTheme(); });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { openMenu(false); return; }
   if (e.target.matches('input, select') || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 't' || e.key === 'T') cycleTheme();
 });

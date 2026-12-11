@@ -6,7 +6,7 @@ A simple Pomodoro focus timer with built-in background music. Single `index.html
 - Focus / short break / long break timer (25 / 5 / 15 by default, long break every 4 sessions)
 - Chime and optional desktop notification when a session ends
 - Daily session and focus-minute count (saved in the browser)
-- Themes: Auto (follows system), Dark, Light, Ocean, Forest, Sepia
+- Themes: Sepia (default), Light, Dark, Ocean, Forest, Auto (follows system) — pick from the ◐ menu next to the title
 - Keyboard shortcuts: `Space` start/pause · `R` reset · `S` skip · `M` music on/off · `T` theme
 
 ## Music
