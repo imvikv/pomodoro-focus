@@ -363,10 +363,16 @@ function noiseHit(t, dest, ftype, freq, q, peak, dec) {
 }
 
 function kick(t, dest) {
+  // body: pitched high enough for laptop/phone speakers
   const o = ctx.createOscillator(), g = ctx.createGain();
-  o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
-  g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
-  o.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.4);
+  o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.1);
+  g.gain.setValueAtTime(0.8, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  o.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.35);
+  // short click so the beat is felt on small speakers
+  const c = ctx.createOscillator(), cg = ctx.createGain();
+  c.type = 'triangle'; c.frequency.setValueAtTime(700, t); c.frequency.exponentialRampToValueAtTime(150, t + 0.02);
+  cg.gain.setValueAtTime(0.25, t); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+  c.connect(cg); cg.connect(dest); c.start(t); c.stop(t + 0.05);
 }
 
 function startLofi(out) {
@@ -374,7 +380,7 @@ function startLofi(out) {
   const warm = ctx.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 1400; warm.connect(out);
   const lfo = ctx.createOscillator(), lg = ctx.createGain();
   lfo.frequency.value = 0.15; lg.gain.value = 300; lfo.connect(lg); lg.connect(warm.frequency); lfo.start();
-  const drums = ctx.createBiquadFilter(); drums.type = 'lowpass'; drums.frequency.value = 3500; drums.connect(out);
+  const drums = ctx.createBiquadFilter(); drums.type = 'lowpass'; drums.frequency.value = 5000; drums.connect(out);
   out._nodes.push(lfo);
   if (cfg.crackle) {
     const crf = ctx.createBiquadFilter(); crf.type = 'lowpass'; crf.frequency.value = 3000; crf.connect(out);
@@ -398,11 +404,12 @@ function startLofi(out) {
       if (pos === 4) tone('sine', chord[0] - 12, t, beat * 1.5, 0.18, warm);
       if (useDrums) {
         if (pos === 0 || pos === 5) kick(t, drums);
-        if (pos === 2 || pos === 6) {               // soft snare: tone body + a little noise
-          tone('triangle', 50, t, 0.12, 0.12, drums);
-          noiseHit(t, drums, 'bandpass', 1500, 1.5, 0.12, 0.12);
+        if (pos === 2 || pos === 6) {               // snare: tonal body + short, focused noise
+          tone('triangle', 55, t, 0.14, 0.3, drums);
+          tone('sine', 62, t, 0.08, 0.15, drums);
+          noiseHit(t, drums, 'bandpass', 1800, 2, 0.35, 0.14);
         }
-        if (pos % 2 === 1) noiseHit(t, drums, 'bandpass', 3000, 4, 0.03, 0.025); // light hat on off-beats only
+        if (pos % 2 === 1) noiseHit(t, drums, 'bandpass', 4500, 5, 0.12, 0.03); // short hat on off-beats
       }
       if (pos % 2 === 0 && Math.random() < 0.3)
         tone('sine', scale[Math.floor(Math.random() * scale.length)], t, beat * 1.5, 0.06, warm);
