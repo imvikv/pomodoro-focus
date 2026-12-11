@@ -12,7 +12,8 @@ A simple Pomodoro focus timer with built-in background music. Single `index.html
 ## Music
 Generated in the browser, nothing to download:
 - Lo-fi beats (drums and vinyl crackle can be toggled)
-- Rain, brown noise, pink noise, white noise
+- Monsoon rain (slow, uneven drips), ocean waves
+- Brown noise, pink noise, white noise
 
 Optional tracks: add any of these to a `music/` folder and they appear in the menu automatically:
 `music/lofi.mp3`, `music/cafe.mp3`, `music/piano.mp3`, `music/nature.mp3`

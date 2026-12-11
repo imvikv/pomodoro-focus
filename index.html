@@ -157,7 +157,7 @@ const TRACKS = [
   { id:'t-nature', name:'Forest / nature', src:'music/nature.mp3' },
 ];
 const GENERATED = [
-  ['lofi','Lo-fi beats (generated)'], ['rain','Rain'],
+  ['lofi','Lo-fi beats (generated)'], ['rain','Monsoon rain (drips)'], ['ocean','Ocean waves'],
   ['brown','Brown noise'], ['pink','Pink noise'], ['white','White noise'],
 ];
 
@@ -315,6 +315,7 @@ function startMusic(id) {
   out.connect(master); out._nodes = [];
   if (id === 'white' || id === 'pink' || id === 'brown') out._nodes.push(loopNoise(id, out));
   else if (id === 'rain') startRain(out);
+  else if (id === 'ocean') startOcean(out);
   else if (id === 'lofi') startLofi(out);
   musicOut = out; currentMusic = id;
 }
@@ -336,20 +337,73 @@ function updateMusic() {
   if (want !== currentMusic) startMusic(want);
 }
 
-/* Rain: filtered noise + random droplets */
+/* Monsoon rain: slow, uneven drips from roofs and leaves over a very faint, distant patter */
+function drip(t, dest) {
+  // a water drop "plink": short sine whose pitch rises (like a bubble), quick decay
+  const f = 600 + Math.random() * 1400, len = 0.06 + Math.random() * 0.08;
+  const o = ctx.createOscillator(), g = ctx.createGain(), pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  o.type = 'sine';
+  o.frequency.setValueAtTime(f, t);
+  o.frequency.exponentialRampToValueAtTime(f * (1.4 + Math.random() * 0.6), t + len);
+  const peak = 0.08 + Math.random() * 0.16;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.08);
+  o.connect(g);
+  if (pan) { pan.pan.value = Math.random() * 1.6 - 0.8; g.connect(pan); pan.connect(dest); } else g.connect(dest);
+  o.start(t); o.stop(t + len + 0.1);
+  // sometimes a soft tap of the drop landing on a leaf
+  if (Math.random() < 0.35) noiseHit(t, dest, 'bandpass', 900 + Math.random() * 800, 3, 0.04 + Math.random() * 0.05, 0.04);
+}
+
 function startRain(out) {
-  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500;
-  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6000;
-  hp.connect(lp); lp.connect(out);
-  const rum = ctx.createBiquadFilter(); rum.type = 'lowpass'; rum.frequency.value = 300;
-  const rg = ctx.createGain(); rg.gain.value = 0.6; rum.connect(rg); rg.connect(out);
-  out._nodes.push(loopNoise('pink', hp), loopNoise('brown', rum));
+  // very faint distant patter so it's not dead silence between drips
+  const bed = ctx.createBiquadFilter(); bed.type = 'lowpass'; bed.frequency.value = 1200;
+  const bedGain = ctx.createGain(); bedGain.gain.value = 0.12;
+  bed.connect(bedGain); bedGain.connect(out);
+  out._nodes.push(loopNoise('pink', bed));
+
+  let next = ctx.currentTime + 0.3, intensity = 0.5, sinceChange = 0;
   musicTimer = setInterval(() => {
-    for (let k = 0; k < 3; k++) if (Math.random() < 0.6) {
-      const t = ctx.currentTime + Math.random() * 0.2;
-      noiseHit(t, out, 'bandpass', 2000 + Math.random() * 4000, 8, 0.15 + Math.random() * 0.25, 0.05);
+    // intensity drifts slowly: some stretches are sparse, some a little heavier
+    if ((sinceChange += 0.15) > 6) { intensity = 0.25 + Math.random() * 0.6; sinceChange = 0; }
+    bedGain.gain.setTargetAtTime(0.06 + intensity * 0.12, ctx.currentTime, 2);
+    if (next < ctx.currentTime) next = ctx.currentTime + 0.05;
+    while (next < ctx.currentTime + 0.6) {
+      drip(next, out);
+      if (Math.random() < 0.15) drip(next + 0.04 + Math.random() * 0.08, out);   // occasional double drip
+      // irregular gaps: mostly 0.25–1.4s, shorter when heavier
+      next += (0.25 + Math.random() * 1.15) * (1.3 - intensity);
     }
-  }, 200);
+  }, 150);
+}
+
+/* Ocean waves: noise that swells in and washes out, each wave a bit different */
+function startOcean(out) {
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 400; lp.Q.value = 0.5;
+  const swell = ctx.createGain(); swell.gain.value = 0.05;
+  lp.connect(swell); swell.connect(out);
+  // foam / hiss on the crest, kept soft
+  const foamF = ctx.createBiquadFilter(); foamF.type = 'bandpass'; foamF.frequency.value = 2500; foamF.Q.value = 0.6;
+  const foam = ctx.createGain(); foam.gain.value = 0;
+  foamF.connect(foam); foam.connect(out);
+  out._nodes.push(loopNoise('brown', lp), loopNoise('pink', lp), loopNoise('pink', foamF));
+
+  let next = ctx.currentTime + 0.2;
+  const wave = t => {
+    const rise = 2.5 + Math.random() * 2, fall = 4 + Math.random() * 3;   // seconds
+    const size = 0.6 + Math.random() * 0.4;
+    swell.gain.setTargetAtTime(0.25 + 0.55 * size, t, rise / 3);
+    lp.frequency.setTargetAtTime(900 + 900 * size, t, rise / 3);
+    foam.gain.setTargetAtTime(0.06 * size, t + rise * 0.8, 0.4);
+    swell.gain.setTargetAtTime(0.05, t + rise, fall / 3);
+    lp.frequency.setTargetAtTime(350, t + rise, fall / 3);
+    foam.gain.setTargetAtTime(0, t + rise + 0.6, fall / 4);
+    return rise + fall * (0.7 + Math.random() * 0.3);   // next wave starts as this one is washing out
+  };
+  musicTimer = setInterval(() => {
+    if (next < ctx.currentTime + 1) next += wave(Math.max(next, ctx.currentTime));
+  }, 250);
 }
 
 /* Lo-fi: generative chords, bass, swung drums, vinyl crackle */
