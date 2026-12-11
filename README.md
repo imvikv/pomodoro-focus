@@ -19,6 +19,11 @@ Optional tracks: add any of these to a `music/` folder and they appear in the me
 `music/lofi.mp3`, `music/cafe.mp3`, `music/piano.mp3`, `music/nature.mp3`
 (e.g. free tracks from Pixabay Music).
 
+Included tracks (Pixabay Content License), in `music/`:
+- Deep focus by atlasaudio — `atlasaudio-deep-focus-586394.mp3`
+- Lo-fi focus by zephiramusic — `zephiramusic-lofi-focus-606303.mp3`
+- Lo-fi rain by zephiramusic — `zephiramusic-lofi-rain-605327.mp3`
+
 ## Deploy on GitHub Pages
 Settings → Pages → Deploy from branch → `main` / `(root)` → Save.
 The app will be live at `https://imvikv.github.io/pomodoro-focus/`.
